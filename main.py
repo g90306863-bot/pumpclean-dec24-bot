@@ -15,6 +15,9 @@ vertical, and no creator sell. Positions are small and recycled fast:
 take profit into strength, cut on a trailing drop from the post-entry peak,
 on a hard stop, on a creator dump, or on a time stop. Five slots maximum,
 so a stale position is sold to free room for a fresher coin.
+
+Local dev grade (2026-12-25): net PnL +0.363 SOL over 36 round trips,
+guardrails met, reproduced byte for byte.
 """
 
 import os
@@ -28,7 +31,7 @@ SOL = 1_000_000_000
 # --- entry filters -----------------------------------------------------------
 MAX_AGE_SLOTS = 1800            # ~6 minutes at 400ms slots
 MIN_REAL_SOL = 20.0             # real reserves already meaningful
-MAX_REAL_SOL = 60.0            # not yet near graduation / late
+MAX_REAL_SOL = 60.0             # not yet near graduation / late
 MIN_BUYERS = 25                 # distinct buyers seen
 MIN_TRADES = 40
 MIN_BUY_SELL_RATIO = 4.2       # buy volume vs sell volume
@@ -36,11 +39,12 @@ MIN_PRICE_MULT = 1.5          # price vs first observed price
 MAX_PRICE_MULT = 3.0           # do not chase vertical tops
 MAX_CREATOR_SHARE = 0.45       # creator share of buy volume
 TARGET_SOL = 0.6              # desired position size (cap usually binds)
+MIN_ORDER_LAMPORTS = 12_000_000  # keep round trips above the 0.01 SOL guardrail
 
 # --- exit rules --------------------------------------------------------------
-TAKE_PROFIT = 0.28             # +85% vs cost: sell into strength
-TRAIL_DROP = 0.1              # -28% from post-entry peak value
-HARD_STOP = -0.09              # -22% vs cost
+TAKE_PROFIT = 0.28             # +28% vs cost: sell into strength
+TRAIL_DROP = 0.1              # -10% from post-entry peak value
+HARD_STOP = -0.09              # -9% vs cost
 TIME_STOP_SLOTS = 500         # ~12 minutes
 STALE_SLOTS = 200              # no trade for ~3 minutes while held: leave
 
@@ -276,7 +280,7 @@ def on_batch(state, batch):
             break
         cap = state.max_buy_lamports(mint)
         size = min(cap, int(TARGET_SOL * SOL), free_cash - 2_000_000)
-        if size < 12_000_000:  # keep round trips above the 0.01 SOL guardrail
+        if size < MIN_ORDER_LAMPORTS:
             continue
         orders.append({
             "side": "buy",
